@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="muggu" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#050507" />
+    <title>muggu</title>
+    <meta name="description" content="Floor Art & Rangoli Contests Arena — explore Muggu competitions, draw symmetrical Chukkalu & Brahma Mudi knots, judge anonymously, and cast community votes." />
+    <meta property="og:title" content="muggu" />
+    <meta property="og:description" content="Floor Art & Rangoli Contests Arena — explore Muggu competitions, draw symmetrical Chukkalu & Brahma Mudi knots, judge anonymously, and cast community votes." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        var supported = { te: 'te', kn: 'kn', ta: 'ta', ml: 'ml', hi: 'hi', en: 'en', tel: 'te', kan: 'kn', tam: 'ta', mal: 'ml', hin: 'hi', eng: 'en' };
+        var norm = function (v) {
+          if (!v || typeof v !== 'string') return '';
+          var base = v.trim().toLowerCase().split(/[-_]/)[0];
+          return supported[base] || '';
+        };
+        var lang = '';
+        try {
+          var saved = localStorage.getItem('muggu_language_v2');
+          lang = norm(saved);
+        } catch (e) {}
+        if (!lang) {
+          var list = [];
+          if (Array.isArray(navigator.languages)) list = list.concat(navigator.languages);
+          if (navigator.language) list.push(navigator.language);
+          try {
+            var intl = Intl.DateTimeFormat().resolvedOptions().locale;
+            if (intl) list.push(intl);
+          } catch (e) {}
+          for (var i = 0; i < list.length; i++) {
+            var m = norm(list[i]);
+            if (m) { lang = m; break; }
+          }
+        }
+        document.documentElement.lang = lang || 'en';
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Baloo+Tammudu+2:wght@400;500;600;700;800&family=Baloo+Tamma+2:wght@400;500;600;700;800&family=Baloo+Thambi+2:wght@400;500;600;700;800&family=Baloo+Chettan+2:wght@400;500;600;700;800&family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-black text-zinc-50 antialiased select-none">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
