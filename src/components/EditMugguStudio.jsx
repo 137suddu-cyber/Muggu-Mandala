@@ -21,6 +21,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useLanguage } from '../utils/i18n.jsx';
+import { API_BASE } from '../config.js';
+import { isNative, saveFile } from '../utils/platform.js';
 import {
   TRACE_SIZE,
   VECTOR_CANVAS_SIZE,
@@ -512,7 +514,7 @@ export default function EditMugguStudio({ onBack, onPostEdited }) {
       const prepared = prepareImageForAiCleanup(sourceImg, 960);
       if (!prepared) throw new Error('Could not prepare image.');
 
-      const res = await fetch('/api/cleanup-muggu', {
+      const res = await fetch(`${API_BASE}/api/cleanup-muggu`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -575,14 +577,7 @@ export default function EditMugguStudio({ onBack, onPostEdited }) {
       bgColor: activeFloor.bg
     });
     const blob = new Blob([svg], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `muggu-vector-${Date.now()}.svg`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    saveFile(`muggu-vector-${Date.now()}.svg`, blob).catch((err) => console.error('SVG save failed:', err));
   };
 
   const handlePost = () => {
@@ -816,8 +811,8 @@ export default function EditMugguStudio({ onBack, onPostEdited }) {
                   <Eye className="w-4 h-4" />
                 </button>
 
-                {/* Optional AI Cleanup Button (top-right) */}
-                <button
+                {/* Optional AI Cleanup Button (top-right). Needs server.ts, which the Android app has no copy of. */}
+                {(!isNative || API_BASE) && <button
                   type="button"
                   onClick={handleAiCleanup}
                   disabled={isCleaningAi}
@@ -829,7 +824,7 @@ export default function EditMugguStudio({ onBack, onPostEdited }) {
                     <Sparkles className="w-3.5 h-3.5" />
                   )}
                   <span>{isCleaningAi ? t('aiCleaning') : t('aiCleanupBtn')}</span>
-                </button>
+                </button>}
               </div>
             </div>
           </div>

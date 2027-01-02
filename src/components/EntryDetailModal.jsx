@@ -38,7 +38,7 @@ export default function EntryDetailModal({
             className="w-full h-full object-contain max-h-[550px]"
             onError={(e) => {
               e.target.onerror = null;
-              e.target.src = '/assets/aistudio/Gemini_Generated_Image_ajf1zjajf1zjajf1_3d7bdbc2.png';
+              e.target.src = '/assets/samples/knot.webp';
             }}
           />
           {entry.isWinner && (

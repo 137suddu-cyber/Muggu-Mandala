@@ -86,12 +86,12 @@ export const INITIAL_CONTESTS = [
 ];
 
 export const ENTRY_IMAGE_MAP = {
-  'entry-0': '/src/assets/images/muggu_daily_morning_1797315567830.jpg',
-  'entry-1': '/assets/aistudio/Gemini_Generated_Image_ajf1zjajf1zjajf1_3d7bdbc2.png',
-  'entry-2': '/src/assets/images/muggu_lotus_courtyard_1797315566025.jpg',
-  'entry-3': '/src/assets/images/muggu_sankranti_ratham_1797315565042.jpg',
-  'entry-4': '/src/assets/images/muggu_sikku_knot_1797315570498.jpg',
-  'entry-5': '/src/assets/images/muggu_sankranti_ratham_1797315565042.jpg'
+  'entry-0': '/assets/samples/star.webp',
+  'entry-1': '/assets/samples/knot.webp',
+  'entry-2': '/assets/samples/lotus.webp',
+  'entry-3': '/assets/samples/chariot.webp',
+  'entry-4': '/assets/samples/knot.webp',
+  'entry-5': '/assets/samples/chariot.webp'
 };
 
 export const INITIAL_ENTRIES = [

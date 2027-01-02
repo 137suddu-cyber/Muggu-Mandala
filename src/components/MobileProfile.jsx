@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../utils/i18n.jsx';
 import PWAInstallButton from './PWAInstallButton.jsx';
+import { COMMUNITY_ENABLED } from '../config.js';
+import { StreakWeek } from '../v1/TodayTab.jsx';
 
 const SPECIALTIES = [
   'Sikku / Melikalu',
@@ -51,7 +53,7 @@ export default function MobileProfile({
     onSaveProfile({
       ...profile,
       name: draft.name.trim() || 'Muggu Artist',
-      location: draft.location.trim() || 'India',
+      location: draft.location.trim(),
       specialty: draft.specialty,
       bio: draft.bio.trim()
     });
@@ -75,8 +77,8 @@ export default function MobileProfile({
 
   const displayedEntries = activeSection === 'mine' ? myEntries : likedEntries;
   const streakCount = dailyStreak?.currentStreak || 0;
-  const bestStreak = dailyStreak?.longestStreak || 0;
-  const recentDays = dailyStreak?.recentDays || [];
+  const bestStreak = dailyStreak?.bestStreak || 0;
+  const weekDays = dailyStreak?.weekDays || [];
 
   return (
     <div className="space-y-4 pb-24">
@@ -93,10 +95,12 @@ export default function MobileProfile({
                   <h2 className="text-lg font-bold font-serif text-zinc-50 truncate">
                     {profile.name}
                   </h2>
-                  <div className="flex items-center gap-1 text-xs text-zinc-400 mt-0.5">
-                    <MapPin className="w-3 h-3 text-zinc-500 shrink-0" />
-                    <span className="truncate">{profile.location}</span>
-                  </div>
+                  {profile.location && (
+                    <div className="flex items-center gap-1 text-xs text-zinc-400 mt-0.5">
+                      <MapPin className="w-3 h-3 text-zinc-500 shrink-0" />
+                      <span className="truncate">{profile.location}</span>
+                    </div>
+                  )}
                   <p className="mt-1 text-xs font-medium text-[#facc15]">
                     {profile.specialty}
                   </p>
@@ -120,9 +124,9 @@ export default function MobileProfile({
             )}
 
             {/* Quick Stats */}
-            <div className="grid grid-cols-4 gap-1.5 pt-3 border-t border-white/10 tabular-nums">
+            <div className="grid gap-1.5 pt-3 border-t border-white/10 tabular-nums" style={{ gridTemplateColumns: `repeat(${COMMUNITY_ENABLED ? 4 : 2}, minmax(0, 1fr))` }}>
               <div className="text-center">
-                <div className="text-base font-extrabold text-zinc-50">{myEntries.length}</div>
+                <div className="text-base font-extrabold text-zinc-50">{COMMUNITY_ENABLED ? myEntries.length : entries.length}</div>
                 <div className="text-[10px] font-medium text-zinc-400 truncate">{t('submissions')}</div>
               </div>
               <div className="text-center border-l border-white/10">
@@ -132,14 +136,18 @@ export default function MobileProfile({
                 </div>
                 <div className="text-[10px] font-medium text-zinc-400 truncate">{t('streakLabel')}</div>
               </div>
-              <div className="text-center border-l border-white/10">
-                <div className="text-base font-extrabold text-[#facc15]">{totalVotesReceived}</div>
-                <div className="text-[10px] font-medium text-zinc-400 truncate">{t('votesWon')}</div>
-              </div>
-              <div className="text-center border-l border-white/10">
-                <div className="text-base font-extrabold text-zinc-50">{likedEntries.length}</div>
-                <div className="text-[10px] font-medium text-zinc-400 truncate">{t('celebrated')}</div>
-              </div>
+              {COMMUNITY_ENABLED && (
+                <>
+                  <div className="text-center border-l border-white/10">
+                    <div className="text-base font-extrabold text-[#facc15]">{totalVotesReceived}</div>
+                    <div className="text-[10px] font-medium text-zinc-400 truncate">{t('votesWon')}</div>
+                  </div>
+                  <div className="text-center border-l border-white/10">
+                    <div className="text-base font-extrabold text-zinc-50">{likedEntries.length}</div>
+                    <div className="text-[10px] font-medium text-zinc-400 truncate">{t('celebrated')}</div>
+                  </div>
+                </>
+              )}
             </div>
           </>
         ) : (
@@ -229,7 +237,7 @@ export default function MobileProfile({
               </div>
             </div>
           </div>
-          {onOpenDailyPost && (
+          {COMMUNITY_ENABLED && onOpenDailyPost && (
             <button
               type="button"
               onClick={onOpenDailyPost}
@@ -240,32 +248,11 @@ export default function MobileProfile({
           )}
         </div>
 
-        {recentDays.length > 0 && (
-          <div className="grid grid-cols-7 gap-1.5 pt-1">
-            {recentDays.map((day) => (
-              <div key={day.key} className="flex flex-col items-center gap-1">
-                <div
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition ${
-                    day.done
-                      ? 'bg-[#f5c518] text-black'
-                      : day.isToday
-                      ? 'border border-dashed border-[#f5c518]/60 text-[#facc15]'
-                      : 'bg-white/[0.04] text-zinc-500'
-                  }`}
-                >
-                  {day.done ? '✓' : ''}
-                </div>
-                <span className={`text-[10px] ${day.isToday ? 'text-[#facc15] font-semibold' : 'text-zinc-500'}`}>
-                  {day.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+        {weekDays.length > 0 && <StreakWeek weekDays={weekDays} />}
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-2 gap-2.5">
+      {COMMUNITY_ENABLED && <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={onOpenDraw}
@@ -282,13 +269,13 @@ export default function MobileProfile({
           <Plus className="w-4 h-4 shrink-0" />
           <span className="truncate">{t('submitPhoto')}</span>
         </button>
-      </div>
+      </div>}
 
       {/* Install App Button (automatically hides when running as installed PWA / Play Store TWA) */}
       <PWAInstallButton />
 
       {/* Portfolio / Celebrated Switcher */}
-      <div className="space-y-3">
+      {COMMUNITY_ENABLED && <div className="space-y-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -342,7 +329,7 @@ export default function MobileProfile({
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = '/assets/aistudio/Gemini_Generated_Image_ajf1zjajf1zjajf1_3d7bdbc2.png';
+                      e.target.src = '/assets/samples/knot.webp';
                     }}
                   />
                   {entry.isWinner && (
@@ -365,7 +352,7 @@ export default function MobileProfile({
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Play Store Compliance: Privacy Policy & About Links */}
       <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-400">
@@ -420,7 +407,7 @@ export default function MobileProfile({
                   <strong className="text-zinc-100">On-Device Storage Only:</strong> Your artist profile, drawings, drafts, votes, and Daily Streak history are stored locally on your device using browser storage. muggu does not upload your personal information to external tracking servers.
                 </p>
                 <p>
-                  <strong className="text-zinc-100">Photos & Exports:</strong> Photos you choose to attach or drawings you export (PNG, SVG, or playback video) stay on your device unless you explicitly share them using your device&apos;s share menu.
+                  <strong className="text-zinc-100">Photos & Exports:</strong> Photos you add and muggulu you draw stay on your phone unless you share them yourself. Deleting the app deletes them.
                 </p>
                 <p>
                   <strong className="text-zinc-100">No Ads or Third-Party Tracking:</strong> muggu contains no third-party advertising SDKs, analytics trackers, or background location collection. Clearing site/app data deletes all locally saved drafts and entries immediately.
@@ -439,10 +426,10 @@ export default function MobileProfile({
             ) : (
               <div className="space-y-2.5 text-xs text-zinc-300 leading-relaxed">
                 <p>
-                  <strong className="text-zinc-100">muggu</strong> is a floor art, kolam, and rangoli studio &amp; contests community supporting Telugu, Kannada, Tamil, Malayalam, Hindi, and English.
+                  <strong className="text-zinc-100">muggu</strong> is a muggu, kolam, and rangoli drawing studio in Telugu, Kannada, Tamil, Malayalam, Hindi, and English.
                 </p>
                 <p>
-                  Draw 8-way kaleidoscope patterns, practice chukkala dot grids and sikku knots offline, keep your Daily Streak alive, and enter seasonal festivals with blind jury scoring.
+                  Draw 8-way kaleidoscope patterns, practice chukkala dot grids and sikku knots offline, and keep your Daily Streak alive.
                 </p>
               </div>
             )}

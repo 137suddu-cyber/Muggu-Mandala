@@ -1,0 +1,56 @@
+name: Android build
+
+# Builds a test APK on every run. Also builds the Play Store bundle (.aab) once these
+# repository secrets exist: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, launch/**]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run android:sync
+      - name: Build test APK
+        working-directory: android
+        run: bash ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muggu-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build Play Store bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::notice::No signing key configured, so no Play Store bundle was built."
+            exit 0
+          fi
+          export KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          cd android && bash ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muggu-play-store-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: ignore

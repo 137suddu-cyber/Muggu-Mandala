@@ -1,0 +1,27 @@
+name: Publish privacy policy
+
+# Play requires a public privacy policy link. Publishes only public/privacy.html.
+# One-time setup: repository Settings > Pages > Source: GitHub Actions.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}privacy.html
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir site && cp public/privacy.html public/pwa-192x192.png site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

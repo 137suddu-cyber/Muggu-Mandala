@@ -145,7 +145,7 @@ export function toggleUserVote(entryId) {
 
 const DEFAULT_PROFILE = {
   name: 'Muggu Artist',
-  location: 'Hyderabad, Telangana',
+  location: '',
   specialty: 'Sikku / Melikalu',
   bio: 'Exploring traditional Chukkalu, Brahma Mudi knots, and festive Rangoli floor art.'
 };

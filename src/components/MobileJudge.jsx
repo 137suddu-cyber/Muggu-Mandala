@@ -89,7 +89,7 @@ export default function MobileJudge({ entries, onUpdateEntryScore }) {
                 className="w-full h-full object-cover"
                 onError={(ev) => {
                   ev.target.onerror = null;
-                  ev.target.src = '/assets/aistudio/Gemini_Generated_Image_ajf1zjajf1zjajf1_3d7bdbc2.png';
+                  ev.target.src = '/assets/samples/knot.webp';
                 }}
               />
             </div>
@@ -122,7 +122,7 @@ export default function MobileJudge({ entries, onUpdateEntryScore }) {
               className="w-full h-full object-contain"
               onError={(ev) => {
                 ev.target.onerror = null;
-                ev.target.src = '/assets/aistudio/Gemini_Generated_Image_ajf1zjajf1zjajf1_3d7bdbc2.png';
+                ev.target.src = '/assets/samples/knot.webp';
               }}
             />
           </div>

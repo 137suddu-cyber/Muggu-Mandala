@@ -5,6 +5,9 @@ import {
   resolveInitialLanguage
 } from './languageDetect';
 
+import { COMMUNITY_ENABLED } from '../config.js';
+import { V1_STRINGS } from '../v1/strings.js';
+
 export const LANGUAGE_STORAGE_KEY = 'muggu_language_v2';
 const LEGACY_LANGUAGE_STORAGE_KEY = 'muggu_language_v1';
 
@@ -1715,7 +1718,8 @@ export function LanguageProvider({ children }) {
   const t = useCallback(
     (key) => {
       const dict = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
-      return dict[key] ?? TRANSLATIONS.en[key] ?? key;
+      const v1 = COMMUNITY_ENABLED ? undefined : (V1_STRINGS[state.lang]?.[key] ?? V1_STRINGS.en[key]);
+      return v1 ?? dict[key] ?? TRANSLATIONS.en[key] ?? key;
     },
     [state.lang]
   );

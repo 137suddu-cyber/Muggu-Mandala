@@ -94,7 +94,7 @@ export default function JuryRoom({ entries, onUpdateEntryScore }) {
                     className="w-13 h-13 rounded-xl object-cover shrink-0 border border-stone-200"
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = '/assets/aistudio/Gemini_Generated_Image_ajf1zjajf1zjajf1_3d7bdbc2.png';
+                      e.target.src = '/assets/samples/knot.webp';
                     }}
                   />
                   <div className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ export default function JuryRoom({ entries, onUpdateEntryScore }) {
                     className="w-full h-full object-contain"
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = '/assets/aistudio/Gemini_Generated_Image_ajf1zjajf1zjajf1_3d7bdbc2.png';
+                      e.target.src = '/assets/samples/knot.webp';
                     }}
                   />
                 </div>

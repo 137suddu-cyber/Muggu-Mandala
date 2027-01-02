@@ -25,7 +25,7 @@ export default defineConfig(() => {
           name: 'muggu',
           short_name: 'muggu',
           description:
-            'Floor Art & Rangoli Studio, Daily Streak, and Blind-Judged Contests in Telugu, Kannada, Tamil, Malayalam, Hindi & English.',
+            'Draw a muggu, kolam or rangoli every day. In Telugu, Kannada, Tamil, Malayalam, Hindi & English.',
           start_url: '/',
           scope: '/',
           display: 'standalone',
@@ -71,8 +71,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/Gemini_Generated_Image_*.png'],
+          globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/privacy\.html/, /^\/\.well-known\//],
@@ -87,23 +86,6 @@ export default defineConfig(() => {
                   maxEntries: 60,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
-                cacheableResponse: {statuses: [0, 200]},
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'google-fonts-stylesheets',
-                expiration: {maxEntries: 15, maxAgeSeconds: 60 * 60 * 24 * 30},
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-webfonts',
-                expiration: {maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 365},
                 cacheableResponse: {statuses: [0, 200]},
               },
             },

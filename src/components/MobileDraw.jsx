@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, memo } from 'react';
 import QRCode from 'qrcode';
+import { COMMUNITY_ENABLED, SHARE_URL } from '../config.js';
+import { canShareFiles, isNative, saveFile, shareFile } from '../utils/platform.js';
 import { Undo2, Redo2, RotateCcw, RotateCw, Trash2, Send, Minus, Plus, Eye, EyeOff, Download, Check, Sparkles, Palette, Grid3x3, Save, X, FlipHorizontal2, ZoomIn, ZoomOut, Hand, Share2, Copy, Play, Pause, SkipBack, SkipForward, ChevronDown, ChevronUp, Video, ArrowRight, ArrowLeft, HelpCircle, SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../utils/i18n.jsx';
 import { createLiveSmoother, stabilizeStrokePoints } from '../utils/strokeStabilizer.js';
@@ -165,7 +167,7 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const ZOOM_STEP = 0.5;
 const ROTATION_STEP = 15;
-const MUGGU_LOGO_SRC = '/assets/aistudio/muggu-logo.png';
+export const MUGGU_LOGO_SRC = '/assets/aistudio/muggu-logo.png';
 
 const normalizeAngleDeg = (deg) => {
   let a = (((deg + 180) % 360) + 360) % 360 - 180;
@@ -207,20 +209,9 @@ const drawRoundedRectPath = (ctx, x, y, width, height, radius) => {
   ctx.closePath();
 };
 
-const getShareQrUrl = () => {
-  if (typeof window === 'undefined') return 'https://muggu.app';
+export const createQrMatrix = (text) => {
   try {
-    const { origin, pathname } = window.location;
-    const cleanPath = pathname && pathname !== '/' ? pathname.replace(/\/+$/, '') : '';
-    return `${origin}${cleanPath}`;
-  } catch {
-    return window.location.href || 'https://muggu.app';
-  }
-};
-
-const createQrMatrix = (text) => {
-  try {
-    const qr = QRCode.create(text || 'https://muggu.app', { errorCorrectionLevel: 'M' });
+    const qr = QRCode.create(text || SHARE_URL, { errorCorrectionLevel: 'M' });
     return qr?.modules || null;
   } catch {
     return null;
@@ -228,7 +219,7 @@ const createQrMatrix = (text) => {
 };
 
 // Render unified Muggu logo + wordmark + scannable QR watermark badge on any square export canvas (normalized to 1000x1000)
-const drawMugguQrWatermark = (ctx, canvasSize, logoImg, qrModules) => {
+export const drawMugguQrWatermark = (ctx, canvasSize, logoImg, qrModules) => {
   const s = canvasSize / 1000;
   ctx.save();
   ctx.scale(s, s);
@@ -300,8 +291,8 @@ const drawMugguQrWatermark = (ctx, canvasSize, logoImg, qrModules) => {
   // 'muggu' wordmark below logo
   ctx.save();
   ctx.font = hasQr
-    ? '700 21px "Playfair Display", Georgia, serif'
-    : '700 23px "Playfair Display", Georgia, serif';
+    ? '700 21px "Playfair Display Variable", Georgia, serif'
+    : '700 23px "Playfair Display Variable", Georgia, serif';
   ctx.fillStyle = '#facc15';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -2443,32 +2434,16 @@ export default function MobileDraw({
     const slug = getGridSpecLabel().toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const filename = `muggu-${slug}-${Date.now()}.png`;
 
-    const triggerDownload = (href, revokeAfter) => {
-      const link = document.createElement('a');
-      link.download = filename;
-      link.href = href;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      if (revokeAfter) {
-        setTimeout(() => URL.revokeObjectURL(href), 1500);
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      try {
+        if ((await saveFile(filename, blob)) === 'cancelled') return;
+        setDownloaded(true);
+        setTimeout(() => setDownloaded(false), 2000);
+      } catch (err) {
+        console.error('PNG save failed:', err);
       }
-      setDownloaded(true);
-      setTimeout(() => setDownloaded(false), 2000);
-    };
-
-    if (canvas.toBlob) {
-      canvas.toBlob((blob) => {
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          triggerDownload(url, true);
-        } else {
-          triggerDownload(canvas.toDataURL('image/png'), false);
-        }
-      }, 'image/png');
-    } else {
-      triggerDownload(canvas.toDataURL('image/png'), false);
-    }
+    }, 'image/png');
   };
 
   // Render a high-res 1000x1000 PNG with the circular Muggu logo, 'muggu' wordmark & scannable QR code
@@ -2480,7 +2455,7 @@ export default function MobileDraw({
       logoImageRef.current = await loadImageAsset(MUGGU_LOGO_SRC);
     }
     const logoImg = logoImageRef.current;
-    const qrModules = createQrMatrix(getShareQrUrl());
+    const qrModules = createQrMatrix(SHARE_URL);
 
     const exportSize = 1000;
     const outCanvas = document.createElement('canvas');
@@ -2547,7 +2522,7 @@ export default function MobileDraw({
     const scale = 2; // 500x500 -> 1000x1000
     const parts = [];
     const fmt = (n) => Number(n.toFixed(2));
-    const qrModules = includeWatermark ? createQrMatrix(getShareQrUrl()) : null;
+    const qrModules = includeWatermark ? createQrMatrix(SHARE_URL) : null;
     const hasQr = Boolean(qrModules && qrModules.size > 0);
     const wmBadgeW = hasQr ? 216 : 116;
     const wmBadgeH = hasQr ? 114 : 128;
@@ -2674,23 +2649,15 @@ export default function MobileDraw({
     return parts.join('');
   }, [activeFloor, showDots, getDots, dotCount, strokes]);
 
-  const triggerFileDownload = useCallback((filename, blob, fallbackDataUrl = '') => {
-    const link = document.createElement('a');
-    link.download = filename;
-    if (blob) {
-      const url = URL.createObjectURL(blob);
-      link.href = url;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    } else if (fallbackDataUrl) {
-      link.href = fallbackDataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+  const triggerFileDownload = useCallback(async (filename, blob, fallbackDataUrl = '') => {
+    try {
+      const data = blob || (fallbackDataUrl ? await (await fetch(fallbackDataUrl)).blob() : null);
+      if (data) await saveFile(filename, data);
+    } catch (err) {
+      console.error('Save failed:', err);
+      setShareStatus(t('shareFailed'));
     }
-  }, []);
+  }, [t]);
 
   const cancelPlaybackVideoExport = useCallback(() => {
     const ctrl = videoExportControlRef.current;
@@ -2749,7 +2716,7 @@ export default function MobileDraw({
       logoImageRef.current = await loadImageAsset(MUGGU_LOGO_SRC);
     }
     const logoImg = logoImageRef.current;
-    const qrModules = createQrMatrix(getShareQrUrl());
+    const qrModules = createQrMatrix(SHARE_URL);
 
     const VIDEO_SIZE = 720;
     const SCALE = VIDEO_SIZE / 500;
@@ -2837,7 +2804,7 @@ export default function MobileDraw({
       triggerFileDownload(filename, blob);
       setVideoExportProgress(100);
       setVideoExported(true);
-      setShareStatus(`Watermarked playback video (${mimeChoice.ext.toUpperCase()} + QR) downloaded!`);
+      setShareStatus(isNative ? '' : `Watermarked playback video (${mimeChoice.ext.toUpperCase()} + QR) downloaded!`);
       setTimeout(() => {
         setVideoExported(false);
         setVideoExportProgress(0);
@@ -3038,7 +3005,7 @@ export default function MobileDraw({
     if (!shareExportData) return;
     triggerWatermarkedDownload(shareExportData, format);
     setSaveMenuOpen(false);
-    setShareStatus(`Watermarked ${format.toUpperCase()} (+ QR) downloaded!`);
+    setShareStatus(isNative ? '' : `Watermarked ${format.toUpperCase()} (+ QR) downloaded!`);
   };
 
   const handleCopyShareImage = async () => {
@@ -3058,7 +3025,18 @@ export default function MobileDraw({
       // Fallback to download
     }
     triggerWatermarkedDownload(shareExportData, 'png');
-    setShareStatus('Clipboard unavailable — watermarked PNG downloaded instead.');
+    setShareStatus(isNative ? '' : 'Clipboard unavailable — watermarked PNG downloaded instead.');
+  };
+
+  const handleShareImage = async () => {
+    if (!shareExportData?.blob) return;
+    setShareStatus('');
+    try {
+      await shareFile(shareExportData.filename, shareExportData.blob, `${t('shareCaption')} ${SHARE_URL}`);
+    } catch (err) {
+      console.error('Share failed:', err);
+      setShareStatus(t('shareFailed'));
+    }
   };
 
   const handleSocialPreparePng = (platformName) => {
@@ -3069,7 +3047,7 @@ export default function MobileDraw({
   };
 
   const shareCaption = `Check out my ${getGridSpecLabel()} Muggu floor art created on muggu!`;
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const shareUrl = SHARE_URL;
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${shareCaption} ${shareUrl}`)}`;
   const xShareHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareCaption)}&url=${encodeURIComponent(shareUrl)}`;
   const facebookHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(shareCaption)}`;
@@ -4166,6 +4144,16 @@ export default function MobileDraw({
             )}
           </button>
 
+          {!COMMUNITY_ENABLED && !bottomToolsOpen && strokes.length > 0 && (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="min-h-[36px] px-5 rounded-full bg-[#f5c518] hover:bg-[#fde047] text-black text-xs font-bold transition active:scale-[0.97]"
+            >
+              {t('saveBtn')}
+            </button>
+          )}
+
           {!bottomToolsOpen && (
             <button
               type="button"
@@ -4553,6 +4541,18 @@ export default function MobileDraw({
               </div>
             )}
 
+            {/* One tap to WhatsApp, Instagram, etc. through the phone's own share sheet */}
+            {canShareFiles() && (
+              <button
+                type="button"
+                onClick={handleShareImage}
+                className="w-full min-h-[48px] bg-[#f5c518] hover:bg-[#fde047] text-black text-sm font-bold rounded-xl transition flex items-center justify-center gap-2 active:scale-[0.98]"
+              >
+                <Send className="w-4 h-4 shrink-0" />
+                <span>{t('shareBtn')}</span>
+              </button>
+            )}
+
             {/* Export Utilities: Save As (PNG / WEBP / SVG Dropdown) & Copy Image */}
             <div className="grid grid-cols-2 gap-2">
               <div className="relative">
@@ -4654,8 +4654,8 @@ export default function MobileDraw({
               </span>
             </button>
 
-            {/* Social Media Share Targets */}
-            <div className="pt-2.5 border-t border-white/10 space-y-2">
+            {/* Web-only fallback links for browsers that cannot share files */}
+            {!canShareFiles() && <div className="pt-2.5 border-t border-white/10 space-y-2">
               <div className="text-[11px] font-semibold text-zinc-300/75">
                 {t('shareOnSocial')}
               </div>
@@ -4710,7 +4710,7 @@ export default function MobileDraw({
                   <span className="text-[10px] font-semibold">Instagram</span>
                 </button>
               </div>
-            </div>
+            </div>}
 
             {shareStatus && (
               <div className="text-[11px] font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 rounded-xl px-3 py-2 text-center">

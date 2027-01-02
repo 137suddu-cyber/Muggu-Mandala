@@ -1,0 +1,15 @@
+{
+  "appId": "app.muggu",
+  "appName": "muggu",
+  "webDir": "dist",
+  "backgroundColor": "#050507",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_muggu",
+      "iconColor": "#F5C518"
+    },
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

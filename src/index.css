@@ -15,7 +15,7 @@
 body {
   margin: 0;
   font-family:
-    'Plus Jakarta Sans',
+    'Plus Jakarta Sans Variable',
     'Baloo Tammudu 2',
     'Baloo Tamma 2',
     'Baloo Thambi 2',
@@ -33,7 +33,7 @@ body {
 
 .font-serif {
   font-family:
-    'Playfair Display',
+    'Playfair Display Variable',
     'Baloo Tammudu 2',
     'Baloo Tamma 2',
     'Baloo Thambi 2',
@@ -48,41 +48,41 @@ body {
 /* Rounded, aesthetically pleasing regional fonts with balanced vertical metrics.
    Plus Jakarta Sans handles Latin cleanly; Indic glyphs render in the rounded Baloo family. */
 :is(html[lang='te'], [lang='te']) {
-  font-family: 'Plus Jakarta Sans', 'Baloo Tammudu 2', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', 'Baloo Tammudu 2', system-ui, sans-serif;
   --regional-leading: 1.5;
 }
 :is(html[lang='kn'], [lang='kn']) {
-  font-family: 'Plus Jakarta Sans', 'Baloo Tamma 2', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', 'Baloo Tamma 2', system-ui, sans-serif;
   --regional-leading: 1.44;
 }
 :is(html[lang='ta'], [lang='ta']) {
-  font-family: 'Plus Jakarta Sans', 'Baloo Thambi 2', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', 'Baloo Thambi 2', system-ui, sans-serif;
   --regional-leading: 1.44;
 }
 :is(html[lang='ml'], [lang='ml']) {
-  font-family: 'Plus Jakarta Sans', 'Baloo Chettan 2', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', 'Baloo Chettan 2', system-ui, sans-serif;
   --regional-leading: 1.44;
 }
 :is(html[lang='hi'], [lang='hi']) {
-  font-family: 'Plus Jakarta Sans', 'Baloo 2', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', 'Baloo 2', system-ui, sans-serif;
   --regional-leading: 1.4;
 }
 
 /* Keep display headings rounded & cohesive in every regional language */
 html[lang='te'] .font-serif {
-  font-family: 'Playfair Display', 'Baloo Tammudu 2', sans-serif;
+  font-family: 'Playfair Display Variable', 'Baloo Tammudu 2', sans-serif;
 }
 html[lang='kn'] .font-serif {
-  font-family: 'Playfair Display', 'Baloo Tamma 2', sans-serif;
+  font-family: 'Playfair Display Variable', 'Baloo Tamma 2', sans-serif;
 }
 html[lang='ta'] .font-serif {
-  font-family: 'Playfair Display', 'Baloo Thambi 2', sans-serif;
+  font-family: 'Playfair Display Variable', 'Baloo Thambi 2', sans-serif;
 }
 html[lang='ml'] .font-serif {
-  font-family: 'Playfair Display', 'Baloo Chettan 2', sans-serif;
+  font-family: 'Playfair Display Variable', 'Baloo Chettan 2', sans-serif;
 }
 html[lang='hi'] .font-serif {
-  font-family: 'Playfair Display', 'Baloo 2', sans-serif;
+  font-family: 'Playfair Display Variable', 'Baloo 2', sans-serif;
 }
 
 /* Ensure rounded Indic glyphs never clip bottom ottulu / matras inside compact UI */
@@ -102,7 +102,7 @@ html[lang='te'] :is(header button span, nav button span, main button span, h2, h
 
 /* Keep the English brand wordmark crisp in Playfair Display */
 header [data-brand-wordmark] {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Playfair Display Variable', Georgia, serif;
 }
 
 /* Custom dark gold scrollbars */

@@ -12,7 +12,7 @@ import MobileEntryDetail from './components/MobileEntryDetail.jsx';
 import MobileSubmitModal from './components/MobileSubmitModal.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
-import { LanguageProvider } from './utils/i18n.jsx';
+import { LanguageProvider, useLanguage } from './utils/i18n.jsx';
 import {
   getStoredContests,
   saveStoredContests,
@@ -25,23 +25,43 @@ import {
   getDailyStreak,
   recordDailyStreakActivity
 } from './utils/storage.js';
+import { App as NativeApp } from '@capacitor/app';
+import { COMMUNITY_ENABLED } from './config.js';
+import { isNative } from './utils/platform.js';
+import { loadGallery, addToGallery, removeFromGallery } from './v1/gallery.js';
+import TodayTab from './v1/TodayTab.jsx';
+import GalleryTab from './v1/GalleryTab.jsx';
+import MugguDetail from './v1/MugguDetail.jsx';
+import SaveMugguSheet from './v1/SaveMugguSheet.jsx';
+
+const TABS = COMMUNITY_ENABLED
+  ? ['feed', 'draw', 'contests', 'judge', 'profile']
+  : ['today', 'draw', 'feed', 'profile'];
+const HOME_TAB = TABS[0];
+const SAVED_DRAWING_KEY = 'muggu_saved_drawing_v1';
+const CHALLENGE_KEY = 'muggu_challenge_started_v1';
+
+const drawingSignature = (history: any[]) =>
+  `${history.length}:${history[history.length - 1]?.points?.length ?? 0}`;
 
 function AppShell() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       const action = params.get('action');
       if (action === 'draw') return 'draw';
-      if (action === 'daily') return 'contests';
-      const savedTab = localStorage.getItem('muggu_active_tab_v1');
-      if (savedTab && ['feed', 'draw', 'contests', 'judge', 'profile'].includes(savedTab)) {
+      if (action === 'daily') return COMMUNITY_ENABLED ? 'contests' : 'today';
+      // v1 always opens on Today: that is the daily habit.
+      const savedTab = COMMUNITY_ENABLED ? localStorage.getItem('muggu_active_tab_v1') : null;
+      if (savedTab && TABS.includes(savedTab)) {
         return savedTab;
       }
     } catch {
       // ignore storage errors
     }
-    return 'feed';
-  }); // 'feed', 'draw', 'contests', 'judge', 'profile'
+    return HOME_TAB;
+  });
   const [contests, setContests] = useState<any[]>([]);
   const [entries, setEntries] = useState<any[]>([]);
   const [userVotes, setUserVotes] = useState<Record<string, boolean>>({});
@@ -114,9 +134,13 @@ function AppShell() {
   });
 
   useEffect(() => {
-    setContests(getStoredContests());
-    setEntries(getStoredEntries());
-    setUserVotes(getUserVotes());
+    if (COMMUNITY_ENABLED) {
+      setContests(getStoredContests());
+      setEntries(getStoredEntries());
+      setUserVotes(getUserVotes());
+    } else {
+      loadGallery().then(setEntries).catch((err) => console.error('Could not open gallery:', err));
+    }
     setDailyStreak(getDailyStreak());
 
     // Handle Android PWA home-screen shortcuts (?action=daily or ?action=draw)
@@ -221,6 +245,69 @@ function AppShell() {
     setActiveTab(nextTab);
   }, []);
 
+  const openSaveSheet = () => {
+    setSubmitPrefills({ contestId: '', imageData: '', dotSpec: '', isEditedVector: false });
+    setIsSubmitModalOpen(true);
+  };
+
+  const handleStartChallenge = (challenge: any) => {
+    const alreadyStarted = localStorage.getItem(CHALLENGE_KEY) === challenge.id && drawingHistory.length > 0;
+    const isSaved = localStorage.getItem(SAVED_DRAWING_KEY) === drawingSignature(drawingHistory);
+    const startFresh =
+      !alreadyStarted && (drawingHistory.length === 0 || isSaved || window.confirm(t('unfinishedDrawing')));
+    if (startFresh) {
+      setDrawingHistory([]);
+      localStorage.setItem(CHALLENGE_KEY, challenge.id);
+      // MobileDraw reads its dot grid from this session record when it opens.
+      localStorage.setItem(
+        'muggu_canvas_session_v1',
+        JSON.stringify({ gridPattern: challenge.gridPattern, dotCount: challenge.dotCount })
+      );
+    }
+    setDrawMode('canvas');
+    setActiveTab('draw');
+  };
+
+  // Rejects if storage fails, so the sheet can tell the user instead of losing the picture.
+  const handleSaveMuggu = async (entry: any) => {
+    const fromCanvas = Boolean(submitPrefills.imageData) && !submitPrefills.isEditedVector;
+    setEntries(await addToGallery(entry, entries));
+    setDailyStreak(recordDailyStreakActivity());
+    if (fromCanvas) localStorage.setItem(SAVED_DRAWING_KEY, drawingSignature(drawingHistory));
+    setIsSubmitModalOpen(false);
+    setActiveTab('feed');
+    setSelectedEntry(entry);
+  };
+
+  const handleDeleteMuggu = async (id: string) => {
+    setEntries(await removeFromGallery(id, entries));
+    setSelectedEntry(null);
+  };
+
+  // Android back button: close what is open, then go home, then leave the app.
+  const goBackRef = React.useRef<() => void>(() => {});
+  goBackRef.current = () => {
+    if (isSubmitModalOpen) setIsSubmitModalOpen(false);
+    else if (selectedEntry) setSelectedEntry(null);
+    else if (activeTab === 'draw' && drawMode !== 'launcher') setDrawMode('launcher');
+    else if (activeTab !== HOME_TAB) setActiveTab(HOME_TAB);
+    else NativeApp.exitApp();
+  };
+  useEffect(() => {
+    if (!isNative) return;
+    const listener = NativeApp.addListener('backButton', () => goBackRef.current());
+    return () => {
+      listener.then((l) => l.remove());
+    };
+  }, []);
+
+  // Keep the streak right when the app is reopened from the background on a new day.
+  useEffect(() => {
+    const refresh = () => document.visibilityState === 'visible' && setDailyStreak(getDailyStreak());
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, []);
+
   const handleSelectContestFromList = (contestId: string) => {
     setSelectedContestFilter(contestId);
     setActiveTab('feed');
@@ -270,7 +357,20 @@ function AppShell() {
               : 'px-4 pt-3 overflow-y-auto'
           }`}
         >
-          {activeTab === 'feed' && (
+          {activeTab === 'today' && (
+            <TodayTab dailyStreak={dailyStreak} onDraw={handleStartChallenge} onAddPhoto={openSaveSheet} />
+          )}
+
+          {!COMMUNITY_ENABLED && activeTab === 'feed' && (
+            <GalleryTab
+              entries={entries}
+              onSelect={setSelectedEntry}
+              onDraw={() => handleSelectTab('draw')}
+              onAddPhoto={openSaveSheet}
+            />
+          )}
+
+          {COMMUNITY_ENABLED && activeTab === 'feed' && (
             <MobileFeed
               entries={entries}
               contests={contests}
@@ -353,7 +453,20 @@ function AppShell() {
         />
 
         {/* Modals */}
-        {selectedEntry && (
+        {!COMMUNITY_ENABLED && selectedEntry && (
+          <MugguDetail entry={selectedEntry} onDelete={handleDeleteMuggu} onClose={() => setSelectedEntry(null)} />
+        )}
+
+        {!COMMUNITY_ENABLED && isSubmitModalOpen && (
+          <SaveMugguSheet
+            image={submitPrefills.imageData}
+            dotSpec={submitPrefills.dotSpec}
+            onSave={handleSaveMuggu}
+            onClose={() => setIsSubmitModalOpen(false)}
+          />
+        )}
+
+        {COMMUNITY_ENABLED && selectedEntry && (
           <MobileEntryDetail
             entry={selectedEntry}
             hasVoted={!!userVotes[selectedEntry.id]}
@@ -362,7 +475,7 @@ function AppShell() {
           />
         )}
 
-        {isSubmitModalOpen && (
+        {COMMUNITY_ENABLED && isSubmitModalOpen && (
           <MobileSubmitModal
             contests={contests}
             dailyStreak={dailyStreak}

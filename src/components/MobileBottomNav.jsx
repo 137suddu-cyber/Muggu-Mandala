@@ -1,17 +1,25 @@
 import React from 'react';
-import { Image, PenTool, Trophy, Award, User } from 'lucide-react';
+import { Image, PenTool, Sun, Trophy, Award, User } from 'lucide-react';
+import { COMMUNITY_ENABLED } from '../config.js';
 import { useLanguage } from '../utils/i18n.jsx';
 
 export default function MobileBottomNav({ activeTab, setActiveTab, translucent = false }) {
   const { t } = useLanguage();
 
-  const tabs = [
+  const v1Tabs = [
+    { id: 'today', label: t('navToday'), icon: Sun },
+    { id: 'draw', label: t('navDraw'), icon: PenTool },
+    { id: 'feed', label: t('navFeed'), icon: Image },
+    { id: 'profile', label: t('navProfile'), icon: User }
+  ];
+  const communityTabs = [
     { id: 'feed', label: t('navFeed'), icon: Image },
     { id: 'draw', label: t('navDraw'), icon: PenTool },
     { id: 'contests', label: t('navContests'), icon: Trophy },
     { id: 'judge', label: t('navJudge'), icon: Award },
     { id: 'profile', label: t('navProfile'), icon: User }
   ];
+  const tabs = COMMUNITY_ENABLED ? communityTabs : v1Tabs;
 
   return (
     <nav
@@ -27,7 +35,7 @@ export default function MobileBottomNav({ activeTab, setActiveTab, translucent =
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
       />
 
-      <div className="max-w-md mx-auto grid grid-cols-5 items-center">
+      <div className="max-w-md mx-auto grid items-center" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
