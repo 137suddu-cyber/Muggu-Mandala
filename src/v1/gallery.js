@@ -1,8 +1,8 @@
-import { INITIAL_ENTRIES } from '../data/mockData.js';
 import { putImage, getImage, deleteImage } from '../utils/imageStore.js';
 
 const KEY = 'muggu_vedika_entries_v1';
-const SAMPLE_IDS = new Set(INITIAL_ENTRIES.map((e) => e.id));
+// Ids of the invented entries that older builds stored on the phone.
+const OLD_SAMPLE_ID = /^entry-[0-5]$/;
 
 function writeIndex(entries) {
   // Pictures stay in IndexedDB; only the small text index goes in localStorage.
@@ -11,7 +11,7 @@ function writeIndex(entries) {
 
 function readIndex() {
   const parsed = JSON.parse(localStorage.getItem(KEY) || '[]');
-  return Array.isArray(parsed) ? parsed.filter((e) => e?.id && !SAMPLE_IDS.has(e.id)) : [];
+  return Array.isArray(parsed) ? parsed.filter((e) => e?.id && !OLD_SAMPLE_ID.test(e.id)) : [];
 }
 
 /** Loads the user's own muggulu, moving pictures saved by older builds into IndexedDB. */
